@@ -1,0 +1,297 @@
+/* The blue pattern is the "security tint" printed inside envelopes to hide a letter. */
+:root {
+  --desk: #d3dfe4;
+  --sheet: #ffffff;
+  --ink: #14233a;
+  --ink-soft: #46566d;
+  --blue: #2b4f8f;
+  --blue-dark: #1d3a6e;
+  --line: #8495ab;
+  --alert: #a8231b;
+  --tint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Crect width='14' height='14' fill='%232b4f8f'/%3E%3Cpath d='M0 7l7-7 7 7-7 7zM7 3.5L3.5 7 7 10.5 10.5 7z' fill='%2389a5d1' fill-rule='evenodd'/%3E%3C/svg%3E");
+  --sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--sans);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Page frame */
+.site-header,
+main {
+  width: min(100% - 2rem, 40rem);
+  margin-inline: auto;
+}
+
+.site-header {
+  padding-block: 1.75rem 1.25rem;
+}
+
+.wordmark {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+main {
+  padding-bottom: 4rem;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1:focus {
+  outline: none;
+}
+
+p {
+  margin: 0 0 1.25rem;
+  max-width: 60ch;
+}
+
+/* A sheet of paper: forms and messages */
+.sheet {
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  background: var(--sheet);
+}
+
+/* A sealed envelope: shown once the secret is locked */
+.envelope {
+  padding: clamp(1rem, 5vw, 2.25rem);
+  background: var(--tint);
+}
+
+.envelope-label {
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: var(--sheet);
+}
+
+/* Forms */
+label,
+legend {
+  display: block;
+  padding: 0;
+  font-weight: 650;
+}
+
+textarea,
+.copy-row input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--sheet);
+  font-family: var(--mono);
+}
+
+textarea {
+  display: block;
+  margin-top: 0.5rem;
+  resize: vertical;
+}
+
+textarea::placeholder {
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  opacity: 1;
+}
+
+textarea[aria-invalid='true'] {
+  border-color: var(--alert);
+}
+
+fieldset {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-top: 0.25rem;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+.error {
+  margin: 0.75rem 0;
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.error:empty {
+  margin: 0.5rem 0;
+}
+
+/* Buttons */
+.button {
+  display: inline-block;
+  min-height: 3rem;
+  padding: 0.7rem 1.5rem;
+  border: 1px solid var(--blue);
+  border-radius: 3px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--blue-dark);
+  background: var(--blue-dark);
+}
+
+.button.quiet {
+  background: transparent;
+  color: var(--blue);
+}
+
+.button.quiet:hover {
+  background: #e8eef7;
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.text-button {
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.button.danger {
+  border-color: var(--alert);
+  background: var(--alert);
+}
+
+.button.danger:hover {
+  border-color: #86180f;
+  background: #86180f;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+/* A revealed secret and its details */
+.secret {
+  max-height: 24rem;
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font: 1.125rem/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  margin: 0 0 1.25rem;
+}
+
+.facts div {
+  display: flex;
+  gap: 1rem;
+}
+
+.facts dt {
+  width: 5rem;
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* Copy fields */
+.copy-field {
+  margin-top: 1.5rem;
+}
+
+.hint {
+  margin: 0 0 0.5rem;
+  color: var(--ink-soft);
+}
+
+.copy-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.copy-row input {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.copy-message {
+  min-height: 1.55em;
+  margin: 0.25rem 0 0;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+@media (max-width: 30rem) {
+  .copy-row {
+    flex-direction: column;
+  }
+}
