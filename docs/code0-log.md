@@ -87,6 +87,7 @@ secret. I asked it to add both checks.
 - The rule `status: 'waiting'` was removed from the open step on purpose. Three
   tests failed, and all 20 requests were accepted instead of one. This shows
   that the tests catch the mistake they are meant to catch.
+  ([screenshot](screenshots/code0-tests-broken-on-purpose.png))
 - With the rule back in place, all 17 passed again.
 
 **Outcome**
@@ -95,3 +96,62 @@ The tests are in `server/tests/secrets.test.js` and run with `npm test`. Two
 limits remain. The test with 20 requests cannot force an exact timing, so the
 real guarantee comes from MongoDB's single-step update. The expired-secret test
 could also fail very rarely, if MongoDB deletes the record while it is running.
+
+## 3. Reviewing the encryption for security problems
+
+- **Date and time:** 22 December 2026, around 5:05 PM
+- **Tool:** Code0 in Normal mode, with Claude as the AI provider
+
+**What I asked**
+
+I asked Code0 to act as a security reviewer for the encryption file and the
+pages that use it. I asked for the severity, the exact line and a way to check
+each finding, and told it not to change any code.
+
+**What it found**
+
+It found no serious problems. The key, the random values and the encoding are
+used correctly, and the key never reaches the server. It listed seven smaller
+points, and these mattered most:
+
+1. The full link, including the key, stays in the browser history. Until the
+   secret is opened, someone with access to that history could open it.
+2. The sender's private token was part of the web address, so a hosting
+   provider's access log would record it.
+3. Someone who has only the id, without the key, can use up a secret, although
+   they cannot read it.
+
+**What I accepted**
+
+- Point 2. The token now sits after the `#` in the private link, and the app
+  sends it in a request header. API replies are also marked `no-store`, so
+  browsers and proxies do not keep copies.
+
+**What I rejected**
+
+- The suggested fix for point 1. Code0 said to remove the key from the address
+  after the page loads. When this was tried in Chrome, the key left the address
+  bar but the full link was still in the history. The change would also have
+  broken page refresh, so it was not kept.
+
+**What I left as a known limit**
+
+- Points 1 and 3 come from putting everything the receiver needs in one link.
+  They are listed in the README. An extra passphrase would reduce both risks.
+
+**What I checked myself**
+
+- I opened a share link in Edge without revealing the secret, pressed Ctrl+H and
+  found the page in the history.
+- I revealed the secret and refreshed the page. It said the secret was already
+  opened.
+- I ran the API tests after the change: 17 passed.
+
+**Other help:** Claude tested the history fix in Chrome and wrote the code for
+point 2.
+
+**Outcome**
+
+One finding is fixed, one suggested fix is rejected after testing, and the
+remaining risks are documented. This showed me that an AI review can be right
+about a problem and still be wrong about the solution.
