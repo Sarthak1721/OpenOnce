@@ -155,3 +155,51 @@ point 2.
 One finding is fixed, one suggested fix is rejected after testing, and the
 remaining risks are documented. This showed me that an AI review can be right
 about a problem and still be wrong about the solution.
+
+## 4. Building a size hint for the secret box
+
+- **Date and time:** 22 December 2026, around 5:55 PM to 6:05 PM
+- **Tool:** Code0 in Normal mode, with Claude as the AI provider
+
+**What I asked**
+
+People only learned that a secret was too long after they clicked Create link. I
+asked Code0 to build a small React component that shows how much space is left.
+I gave it rules: count bytes instead of letters, do not copy the existing size
+logic, do not make screen readers announce every key press, and change only
+three files. I asked for a plan first.
+
+**What it planned**
+
+- A display-only component, `SizeHint.jsx`. The 10 KB limit stays in one place,
+  in `CreatePage.jsx`.
+- Rounding that never shows more space than there really is.
+- No announcement while typing. The existing error is still read out on submit.
+
+**What I accepted**
+
+- The whole plan, including two choices it asked me about: the page moves down
+  one line when the hint appears, and the box gets a red border only after a
+  failed submit.
+
+**What I checked myself**
+
+I pasted four texts into the box:
+
+| Text | Result |
+| --- | --- |
+| 8,000 letters | No hint, because it is under 80% of the limit |
+| 9,000 letters | 1.2 KB left of 10 KB |
+| 10,240 letters, exactly 10 KB | Less than 0.1 KB left of 10 KB |
+| 3,500 Hindi letters | 0.3 KB over the 10 KB limit, in red ([screenshot](screenshots/code0-size-hint.png)) |
+
+The last one mattered most. It has the fewest letters, but each one takes 3
+bytes. If the hint counted letters, it would have shown nothing.
+
+**Other help:** Claude helped me write the request, and reviewed the plan and
+the finished code.
+
+**Outcome**
+
+The hint works, and lint, build and the encryption tests still pass. The code is
+in `client/src/components/SizeHint.jsx`.
