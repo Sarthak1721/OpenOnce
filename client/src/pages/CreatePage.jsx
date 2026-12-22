@@ -29,6 +29,9 @@ export default function CreatePage() {
     if (sizeOf(text) > MAX_BYTES) {
       return setError('This secret is too long. The limit is 10 KB of text.');
     }
+    if (!window.isSecureContext) {
+      return setError('This page is not secure, so it cannot lock your secret. Open it with https://.');
+    }
 
     setSaving(true);
     setError('');

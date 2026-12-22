@@ -64,6 +64,11 @@ function SecretLink({ id, secretKey }) {
 
   async function reveal() {
     if (opening) return;
+    // Opening erases the secret, so first check that this browser is able to unlock it.
+    if (!window.isSecureContext) {
+      setError('This page is not secure, so the secret has not been opened. Use https:// in the link.');
+      return;
+    }
     setOpening(true);
     setError('');
     try {

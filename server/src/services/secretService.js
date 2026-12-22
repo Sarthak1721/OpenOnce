@@ -16,7 +16,7 @@ export async function createSecret({ ciphertext, iv, expiresIn }) {
   if (typeof iv !== 'string' || !/^[\w-]{16}$/.test(iv)) {
     throw new HttpError(400, 'The iv is missing or invalid');
   }
-  if (!Object.hasOwn(LIFETIMES, expiresIn)) {
+  if (typeof expiresIn !== 'string' || !Object.hasOwn(LIFETIMES, expiresIn)) {
     throw new HttpError(400, 'Expiry must be hour, day or week');
   }
 

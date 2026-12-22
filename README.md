@@ -66,13 +66,15 @@ client/src/
   pages/         create, open and manage pages
   components/    copy field, size hint and page heading
   api/client.js  every request to the API
-  lib/crypto.js  encrypt and decrypt
+  lib/           encryption and date formatting
 server/src/
   routes/        match an address to a controller
   controllers/   read the request, send the reply
   services/      the rules: create, open once, cancel
   models/        the shape of a secret in MongoDB
   middleware/    turns every error into the same JSON shape
+  config/        connects to MongoDB
+  utils/         random tokens and the error class
 ```
 
 ### API

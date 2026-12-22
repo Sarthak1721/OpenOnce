@@ -25,12 +25,21 @@ function ManagedSecret({ token }) {
   const [checks, setChecks] = useState(0);
 
   useEffect(() => {
+    let outdated = false;
     getManagedSecret(token)
-      .then((result) => setSecret({ ...result, checkedAt: Date.now() }))
+      .then((result) => {
+        if (!outdated) setSecret({ ...result, checkedAt: Date.now() });
+      })
       .catch((failure) => {
+        if (outdated) return;
         if (failure.status === 404) setMissing(true);
         else setError(failure.message);
       });
+
+    // React runs this before the next check, so a slow old reply cannot replace a newer one.
+    return () => {
+      outdated = true;
+    };
   }, [token, checks]);
 
   function checkAgain() {

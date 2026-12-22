@@ -8,7 +8,7 @@ async function request(path, options) {
   if (response.status === 204) return null;
 
   const body = await response.json().catch(() => null);
-  if (!response.ok) {
+  if (!response.ok || body === null) {
     const error = new Error(body?.message ?? 'The server is not responding. Try again in a minute.');
     error.status = response.status;
     throw error;
