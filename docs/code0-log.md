@@ -147,8 +147,6 @@ points, and these mattered most:
   opened.
 - I ran the API tests after the change: 17 passed.
 
-**Other help:** Claude tested the history fix in Chrome and wrote the code for
-point 2.
 
 **Outcome**
 
@@ -196,10 +194,62 @@ I pasted four texts into the box:
 The last one mattered most. It has the fewest letters, but each one takes 3
 bytes. If the hint counted letters, it would have shown nothing.
 
-**Other help:** Claude helped me write the request, and reviewed the plan and
-the finished code.
 
 **Outcome**
 
 The hint works, and lint, build and the encryption tests still pass. The code is
 in `client/src/components/SizeHint.jsx`.
+
+## 5. Reviewing the finished project
+
+- **Date and time:** 22 December 2026, around 7:55 PM. The fixes were made just
+  after midnight.
+- **Tool:** Code0 in Normal mode, with Claude as the AI provider
+
+**What I asked**
+
+I asked Code0 to review the whole project, including the tests and the README,
+without changing any files. For each problem I wanted the exact place, a way to
+see it happen and the smallest fix.
+
+**What it found**
+
+It found nine problems and a few points of style. These mattered most:
+
+1. Browsers turn off their encryption tools on pages without HTTPS. On such a
+   page, clicking Reveal erased the secret on the server first, and only then
+   failed to unlock it.
+2. The tests checked too little. All 17 still passed after the code was changed
+   to always say "waiting", or to show the private details of a server error.
+3. A slow reply to "Check again" could arrive after a cancel and change the page
+   back to "Not opened yet".
+
+**What I accepted**
+
+- Fixes for eight of the nine problems. For example, the page now checks for a
+  secure connection before it opens a secret, and it ignores old replies.
+- Five new tests, and extra checks in two old ones.
+
+**What I rejected**
+
+- Removing the red message that appears when a cancel comes too late. Code0 said
+  it contradicts the heading "Your secret was opened". I kept it, because it
+  tells the sender why Cancel did not work.
+- Three points that Code0 itself called taste, such as the same copy code in two
+  places. They do not change how the app works.
+
+**What I checked myself**
+
+- I tried the first problem myself. I opened a secret link at my laptop's network
+  address, which has no HTTPS, and clicked Reveal. The page said the secret had
+  not been opened ([screenshot](screenshots/code0-not-secure.png)). The same link
+  still worked at `localhost`.
+- I ran the API tests with a real MongoDB after the changes: 22 passed.
+- I had already run into one of these problems. When I started the server twice,
+  it crashed with a long error, because port 4000 was busy.
+
+**Outcome**
+
+Eight problems are fixed, and there are now 22 API tests instead of 17. The first
+problem mattered most, because an erased secret cannot be brought back. It taught
+me to do every check that can fail before the step that cannot be undone.

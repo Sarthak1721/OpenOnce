@@ -175,6 +175,7 @@ I used **Code0** (CodeZero), Frigga's VS Code extension, for the tasks below. Th
 | 2. Writing the API tests | Wrote the test file and found that a test package was installed in the wrong folder | Asked for the missing expired-secret checks, then broke the main rule on purpose to see the tests fail |
 | 3. Reviewing security | Found that the sender's token could end up in access logs | Fixed that. Rejected its fix for browser history, because testing showed the link stayed in the history. |
 | 4. Building the size hint | Planned and wrote the React component that shows how much space is left | Set the rules first, then tested it with Hindi text, where each letter takes 3 bytes |
+| 5. Reviewing the finished project | Found nine problems, including a page that could erase a secret without showing it, and tests that missed wrong status messages | Fixed eight. Kept a message it wanted to remove, because it tells the sender why Cancel did not work. |
 
 **Other AI help:** I also used Claude, outside Code0, to plan the project, write and explain much of the code, set up the deployment, and draft these documents. I ran and tested each step on my own machine.
 
