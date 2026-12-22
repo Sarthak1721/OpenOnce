@@ -51,3 +51,47 @@ the next steps. Two limits will go in the README: a secret can be lost if the
 network drops while it is being opened, and deleted data may still exist in
 database backups.
 
+## 2. Writing the API tests
+
+- **Date and time:** 22 December 2026, around 3:50 PM to 4:20 PM
+- **Tool:** Code0 in Normal mode, with Claude as the AI provider
+
+**What I asked**
+
+I asked Code0 to write automated tests for the whole API in one file, covering
+eight rules. The most important one is that a secret opens only once, even when
+20 people try at the same moment. I asked to see its plan before it wrote
+anything.
+
+**What it found before writing code**
+
+- I had installed `supertest` in the main folder instead of `server/`. The
+  tests would have failed for anyone who cloned the project.
+- `npm test` was not set up in `server/package.json`.
+
+**What I accepted**
+
+- Both setup fixes. I reinstalled `supertest` in the right folder.
+- Checking the token hash with Node's own `crypto` module. Using the app's own
+  hash function would only test the code against itself.
+- A separate test database, so the tests can never touch real data.
+
+**What I asked it to improve**
+
+Code0 pointed out that no test covered checking or cancelling an expired
+secret. I asked it to add both checks.
+
+**What I checked myself**
+
+- I ran the tests: 17 passed.
+- The rule `status: 'waiting'` was removed from the open step on purpose. Three
+  tests failed, and all 20 requests were accepted instead of one. This shows
+  that the tests catch the mistake they are meant to catch.
+- With the rule back in place, all 17 passed again.
+
+**Outcome**
+
+The tests are in `server/tests/secrets.test.js` and run with `npm test`. Two
+limits remain. The test with 20 requests cannot force an exact timing, so the
+real guarantee comes from MongoDB's single-step update. The expired-secret test
+could also fail very rarely, if MongoDB deletes the record while it is running.
