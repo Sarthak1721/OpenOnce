@@ -1,0 +1,143 @@
+import { after, before, beforeEach, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import app from '../src/app.js';
+
+const TEST_DB = 'openonce_test';
+const HOUR = 60 * 60 * 1000;
+const BODY = { ciphertext: 'aGVsbG8', iv: 'abcdefghijklmn-_', expiresIn: 'hour' };
+
+const secrets = () => mongoose.connection.collection('secrets');
+const stored = (id) => secrets().findOne({ _id: id });
+const create = (overrides = {}) => request(app).post('/api/secrets').send({ ...BODY, ...overrides });
+const open = (id) => request(app).post(`/api/secrets/${id}/open`);
+const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+const sortedKeys = (obj) => Object.keys(obj).sort();
+
+before(async () => {
+  await mongoose.connect('mongodb://127.0.0.1:27017/openonce_test', { serverSelectionTimeoutMS: 2000 });
+  assert.equal(mongoose.connection.name, TEST_DB);
+});
+
+beforeEach(() => secrets().deleteMany({}));
+
+after(async () => {
+  if (mongoose.connection.readyState === 1 && mongoose.connection.name === TEST_DB) {
+    await mongoose.connection.dropDatabase();
+  }
+  await mongoose.disconnect();
+});
+
+test('create returns id, manage token and expiry, and stores only the token hash', async () => {
+  const res = await create();
+  assert.equal(res.status, 201);
+  assert.deepEqual(sortedKeys(res.body), ['expiresAt', 'id', 'manageToken']);
+
+  const drift = Math.abs(new Date(res.body.expiresAt) - (Date.now() + HOUR));
+  assert.ok(drift < 5000, `expiresAt is ${drift}ms away from one hour`);
+
+  const doc = await stored(res.body.id);
+  assert.equal(doc.manageHash, sha256(res.body.manageToken));
+  assert.ok(!JSON.stringify(doc).includes(res.body.manageToken), 'raw token was stored');
+});
+
+const INVALID = [
+  ['ciphertext missing', { ciphertext: undefined }],
+  ['ciphertext is a number', { ciphertext: 42 }],
+  ['ciphertext has spaces', { ciphertext: 'has spaces!' }],
+  ['ciphertext over 14000 chars', { ciphertext: 'a'.repeat(14_001) }],
+  ['iv missing', { iv: undefined }],
+  ['iv is 15 chars', { iv: BODY.iv.slice(1) }],
+  ['iv is 16 chars with +', { iv: 'abcdefghijklmn+_' }],
+  ['expiresIn missing', { expiresIn: undefined }],
+  ['expiresIn is month', { expiresIn: 'month' }],
+  ['expiresIn is constructor', { expiresIn: 'constructor' }],
+];
+
+describe('invalid input -> 400 and nothing stored', () => {
+  for (const [name, overrides] of INVALID) {
+    test(name, async () => {
+      const res = await create(overrides);
+      assert.equal(res.status, 400);
+      assert.equal(await secrets().countDocuments(), 0);
+    });
+  }
+});
+
+test('status endpoints never leak or consume the secret', async () => {
+  const { body: { id, manageToken } } = await create();
+
+  for (let i = 0; i < 2; i++) {
+    const pub = await request(app).get(`/api/secrets/${id}`);
+    assert.equal(pub.status, 200);
+    assert.deepEqual(sortedKeys(pub.body), ['expiresAt', 'status']);
+
+    const own = await request(app).get(`/api/manage/${manageToken}`);
+    assert.equal(own.status, 200);
+    assert.deepEqual(sortedKeys(own.body), ['createdAt', 'expiresAt', 'openedAt', 'status']);
+  }
+
+  const res = await open(id);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { ciphertext: BODY.ciphertext, iv: BODY.iv });
+});
+
+test('a secret opens once, then is gone and erased', async () => {
+  const { body: { id } } = await create();
+
+  const first = await open(id);
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.body, { ciphertext: BODY.ciphertext, iv: BODY.iv });
+  assert.equal((await open(id)).status, 410);
+
+  const doc = await stored(id);
+  assert.equal(doc.status, 'opened');
+  assert.ok(!('ciphertext' in doc), 'ciphertext still stored');
+  assert.ok(!('iv' in doc), 'iv still stored');
+  assert.ok(doc.openedAt instanceof Date);
+});
+
+test('20 simultaneous opens: exactly one succeeds', async () => {
+  const { body: { id } } = await create();
+  const results = await Promise.all(Array.from({ length: 20 }, () => open(id)));
+  const codes = results.map((r) => r.status).sort((a, b) => a - b);
+  assert.deepEqual(codes, [200, ...Array(19).fill(410)]);
+});
+
+test('an expired secret is refused even before TTL deletes it', async () => {
+  const { body: { id, manageToken } } = await create();
+  await secrets().updateOne({ _id: id }, { $set: { expiresAt: new Date(Date.now() - 60_000) } });
+
+  assert.equal((await request(app).get(`/api/secrets/${id}`)).status, 404);
+  assert.equal((await open(id)).status, 404);
+  assert.equal((await request(app).get(`/api/manage/${manageToken}`)).status, 404);
+  assert.equal((await request(app).delete(`/api/manage/${manageToken}`)).status, 404);
+
+  const doc = await stored(id);
+  assert.ok(doc, 'document should still exist');
+  assert.equal(doc.ciphertext, BODY.ciphertext);
+});
+
+test('cancel erases the secret; it cannot be opened or cancelled again', async () => {
+  const { body: { id, manageToken } } = await create();
+  const cancel = () => request(app).delete(`/api/manage/${manageToken}`);
+
+  assert.equal((await cancel()).status, 204);
+
+  const doc = await stored(id);
+  assert.equal(doc.status, 'cancelled');
+  assert.ok(!('ciphertext' in doc), 'ciphertext still stored');
+  assert.ok(!('iv' in doc), 'iv still stored');
+
+  assert.equal((await open(id)).status, 410);
+  assert.equal((await cancel()).status, 409);
+});
+
+test('unknown ids and tokens -> 404', async () => {
+  assert.equal((await request(app).get('/api/secrets/nope')).status, 404);
+  assert.equal((await open('nope')).status, 404);
+  assert.equal((await request(app).get('/api/manage/nope')).status, 404);
+  assert.equal((await request(app).delete('/api/manage/nope')).status, 404);
+});
