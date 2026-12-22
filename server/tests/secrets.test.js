@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../src/app.js';
+import { Secret } from '../src/models/Secret.js';
 
 const TEST_DB = 'openonce_test';
 const HOUR = 60 * 60 * 1000;
@@ -56,6 +57,7 @@ const INVALID = [
   ['expiresIn missing', { expiresIn: undefined }],
   ['expiresIn is month', { expiresIn: 'month' }],
   ['expiresIn is constructor', { expiresIn: 'constructor' }],
+  ['expiresIn is a list', { expiresIn: ['week'] }],
 ];
 
 describe('invalid input -> 400 and nothing stored', () => {
@@ -88,7 +90,7 @@ test('status endpoints never leak or consume the secret', async () => {
 });
 
 test('a secret opens once, then is gone and erased', async () => {
-  const { body: { id } } = await create();
+  const { body: { id, manageToken } } = await create();
 
   const first = await open(id);
   assert.equal(first.status, 200);
@@ -100,6 +102,12 @@ test('a secret opens once, then is gone and erased', async () => {
   assert.ok(!('ciphertext' in doc), 'ciphertext still stored');
   assert.ok(!('iv' in doc), 'iv still stored');
   assert.ok(doc.openedAt instanceof Date);
+
+  assert.equal((await request(app).get(`/api/secrets/${id}`)).body.status, 'opened');
+  const own = await manage('get', manageToken);
+  assert.equal(own.body.status, 'opened');
+  assert.equal(own.body.openedAt, doc.openedAt.toISOString());
+  assert.equal((await manage('delete', manageToken)).status, 409);
 });
 
 test('20 simultaneous opens: exactly one succeeds', async () => {
@@ -107,6 +115,13 @@ test('20 simultaneous opens: exactly one succeeds', async () => {
   const results = await Promise.all(Array.from({ length: 20 }, () => open(id)));
   const codes = results.map((r) => r.status).sort((a, b) => a - b);
   assert.deepEqual(codes, [200, ...Array(19).fill(410)]);
+});
+
+test('open and cancel at the same moment: only one succeeds', async () => {
+  const { body: { id, manageToken } } = await create();
+  const [opened, cancelled] = await Promise.all([open(id), manage('delete', manageToken)]);
+  const result = `open ${opened.status}, cancel ${cancelled.status}`;
+  assert.ok(['open 200, cancel 409', 'open 410, cancel 204'].includes(result), result);
 });
 
 test('an expired secret is refused even before TTL deletes it', async () => {
@@ -134,6 +149,8 @@ test('cancel erases the secret; it cannot be opened or cancelled again', async (
   assert.ok(!('ciphertext' in doc), 'ciphertext still stored');
   assert.ok(!('iv' in doc), 'iv still stored');
 
+  assert.equal((await request(app).get(`/api/secrets/${id}`)).body.status, 'cancelled');
+  assert.equal((await manage('get', manageToken)).body.status, 'cancelled');
   assert.equal((await open(id)).status, 410);
   assert.equal((await cancel()).status, 409);
 });
@@ -144,4 +161,35 @@ test('unknown ids, unknown tokens and a missing token -> 404', async () => {
   assert.equal((await manage('get', 'nope')).status, 404);
   assert.equal((await manage('delete', 'nope')).status, 404);
   assert.equal((await request(app).get('/api/manage')).status, 404);
+});
+
+test('health shows that the database is connected', async () => {
+  const res = await request(app).get('/api/health');
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { status: 'ok', database: 'connected' });
+});
+
+test('a request that is too large, not JSON or to an unknown address gets a clear message', async () => {
+  const tooLarge = await create({ ciphertext: 'a'.repeat(21_000) });
+  assert.equal(tooLarge.status, 413);
+  assert.deepEqual(tooLarge.body, { message: 'The secret is too large' });
+
+  const notJson = await request(app).post('/api/secrets').type('json').send('{broken');
+  assert.equal(notJson.status, 400);
+  assert.deepEqual(notJson.body, { message: 'The request is not valid JSON' });
+
+  const unknown = await request(app).get('/api/nope');
+  assert.equal(unknown.status, 404);
+  assert.deepEqual(unknown.body, { message: 'This address does not exist' });
+});
+
+test('an unexpected error hides its details from the user', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(Secret, 'findOne', async () => {
+    throw new Error('private database details');
+  });
+
+  const res = await request(app).get('/api/secrets/any');
+  assert.equal(res.status, 500);
+  assert.deepEqual(res.body, { message: 'Something went wrong on our side' });
 });
