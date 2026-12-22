@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import { errorHandler } from './middleware/errorHandler.js';
+import manageRoutes from './routes/manageRoutes.js';
 import secretRoutes from './routes/secretRoutes.js';
 import { HttpError } from './utils/HttpError.js';
 
@@ -16,6 +17,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/secrets', secretRoutes);
+app.use('/api/manage', manageRoutes);
 
 app.use((req, res) => {
   throw new HttpError(404, 'This address does not exist');
