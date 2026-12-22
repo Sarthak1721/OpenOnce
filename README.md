@@ -4,6 +4,8 @@ Share a password, API key or short note through a link that opens **once** and t
 
 Passwords sent by chat or email stay in both people's message history. With OpenOnce, the message holds only a link. The first person to open it sees the secret, and after that the link is useless.
 
+**Live demo:** <https://openonce-gray.vercel.app> (please try it with made-up text, not a real password)
+
 Built with MongoDB, Express, React and Node.js for the Frigga Cloud Labs Software Developer Intern assessment.
 
 ## Screenshots
@@ -35,6 +37,7 @@ Built with MongoDB, Express, React and Node.js for the Frigga Cloud Labs Softwar
 | Frontend | React 19, React Router, Vite |
 | Encryption | AES-GCM through the browser's Web Crypto API |
 | Tests | Node's built-in test runner, Supertest |
+| Hosting | Vercel, MongoDB Atlas |
 
 ## Architecture
 
@@ -61,7 +64,7 @@ Browsers do not send the part of a link after the `#` to the server. That is whe
 ```
 client/src/
   pages/         create, open and manage pages
-  components/    copy field and page heading
+  components/    copy field, size hint and page heading
   api/client.js  every request to the API
   lib/crypto.js  encrypt and decrypt
 server/src/
@@ -130,6 +133,16 @@ npm test        # encryption tests
 
 The API tests cover every endpoint, invalid input, expired secrets, cancelling, and 20 people opening one secret at once. To check that the tests catch real mistakes, the open-once rule was removed on purpose: three tests failed, as they should.
 
+## Deployment
+
+The live demo is one Vercel project with a MongoDB Atlas database. [`vercel.json`](vercel.json) does three things:
+
+- Sends addresses that start with `/api` to Express, and everything else to React.
+- Returns `index.html` for pages such as `/s/...`, because those pages exist only in React.
+- Adds security headers. The main one lets the browser run only scripts that come from the app itself.
+
+To deploy your own copy, import the repository on Vercel, keep the root directory as it is, and add `MONGODB_URI` as an environment variable.
+
 ## Design decisions
 
 | Decision | Reason | Trade-off |
@@ -161,7 +174,7 @@ I used **Code0** (CodeZero), Frigga's VS Code extension, for the tasks below. Th
 | 3. Reviewing security | Found that the sender's token could end up in access logs | Fixed that. Rejected its fix for browser history, because testing showed the link stayed in the history. |
 | 4. Building the size hint | Planned and wrote the React component that shows how much space is left | Set the rules first, then tested it with Hindi text, where each letter takes 3 bytes |
 
-**Other AI help:** I also used Claude, outside Code0, to plan the project, write and explain much of the code, and draft these documents. I ran and tested each step on my own machine.
+**Other AI help:** I also used Claude, outside Code0, to plan the project, write and explain much of the code, set up the deployment, and draft these documents. I ran and tested each step on my own machine.
 
 ## Possible improvements
 
