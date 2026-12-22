@@ -14,7 +14,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<CreatePage />} />
           <Route path="/s/:id" element={<OpenPage />} />
-          <Route path="/m/:token" element={<ManagePage />} />
+          <Route path="/m" element={<ManagePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

@@ -13,6 +13,8 @@ const secrets = () => mongoose.connection.collection('secrets');
 const stored = (id) => secrets().findOne({ _id: id });
 const create = (overrides = {}) => request(app).post('/api/secrets').send({ ...BODY, ...overrides });
 const open = (id) => request(app).post(`/api/secrets/${id}/open`);
+const manage = (method, token) =>
+  request(app)[method]('/api/manage').set('Authorization', `Bearer ${token}`);
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const sortedKeys = (obj) => Object.keys(obj).sort();
 
@@ -73,8 +75,9 @@ test('status endpoints never leak or consume the secret', async () => {
     const pub = await request(app).get(`/api/secrets/${id}`);
     assert.equal(pub.status, 200);
     assert.deepEqual(sortedKeys(pub.body), ['expiresAt', 'status']);
+    assert.equal(pub.headers['cache-control'], 'no-store');
 
-    const own = await request(app).get(`/api/manage/${manageToken}`);
+    const own = await manage('get', manageToken);
     assert.equal(own.status, 200);
     assert.deepEqual(sortedKeys(own.body), ['createdAt', 'expiresAt', 'openedAt', 'status']);
   }
@@ -112,8 +115,8 @@ test('an expired secret is refused even before TTL deletes it', async () => {
 
   assert.equal((await request(app).get(`/api/secrets/${id}`)).status, 404);
   assert.equal((await open(id)).status, 404);
-  assert.equal((await request(app).get(`/api/manage/${manageToken}`)).status, 404);
-  assert.equal((await request(app).delete(`/api/manage/${manageToken}`)).status, 404);
+  assert.equal((await manage('get', manageToken)).status, 404);
+  assert.equal((await manage('delete', manageToken)).status, 404);
 
   const doc = await stored(id);
   assert.ok(doc, 'document should still exist');
@@ -122,7 +125,7 @@ test('an expired secret is refused even before TTL deletes it', async () => {
 
 test('cancel erases the secret; it cannot be opened or cancelled again', async () => {
   const { body: { id, manageToken } } = await create();
-  const cancel = () => request(app).delete(`/api/manage/${manageToken}`);
+  const cancel = () => manage('delete', manageToken);
 
   assert.equal((await cancel()).status, 204);
 
@@ -135,9 +138,10 @@ test('cancel erases the secret; it cannot be opened or cancelled again', async (
   assert.equal((await cancel()).status, 409);
 });
 
-test('unknown ids and tokens -> 404', async () => {
+test('unknown ids, unknown tokens and a missing token -> 404', async () => {
   assert.equal((await request(app).get('/api/secrets/nope')).status, 404);
   assert.equal((await open('nope')).status, 404);
-  assert.equal((await request(app).get('/api/manage/nope')).status, 404);
-  assert.equal((await request(app).delete('/api/manage/nope')).status, 404);
+  assert.equal((await manage('get', 'nope')).status, 404);
+  assert.equal((await manage('delete', 'nope')).status, 404);
+  assert.equal((await request(app).get('/api/manage')).status, 404);
 });

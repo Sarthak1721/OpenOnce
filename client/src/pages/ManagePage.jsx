@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { cancelSecret, getManagedSecret } from '../api/client.js';
 import Heading from '../components/Heading.jsx';
 import { formatDate } from '../lib/formatDate.js';
@@ -10,8 +10,13 @@ const TITLES = {
   cancelled: 'You cancelled this secret',
 };
 
+// The token sits after the # so that it never appears in a server's access log.
 export default function ManagePage() {
-  const { token } = useParams();
+  const token = useLocation().hash.slice(1);
+  return <ManagedSecret key={token} token={token} />;
+}
+
+function ManagedSecret({ token }) {
   const [secret, setSecret] = useState(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState('');

@@ -17,7 +17,7 @@ async function request(path, options) {
 }
 
 const secretPath = (id) => `/secrets/${encodeURIComponent(id)}`;
-const managePath = (token) => `/manage/${encodeURIComponent(token)}`;
+const withToken = (token) => ({ headers: { Authorization: `Bearer ${token}` } });
 
 export const createSecret = (secret) =>
   request('/secrets', {
@@ -28,5 +28,6 @@ export const createSecret = (secret) =>
 
 export const getSecretStatus = (id) => request(secretPath(id));
 export const openSecret = (id) => request(`${secretPath(id)}/open`, { method: 'POST' });
-export const getManagedSecret = (token) => request(managePath(token));
-export const cancelSecret = (token) => request(managePath(token), { method: 'DELETE' });
+export const getManagedSecret = (token) => request('/manage', withToken(token));
+export const cancelSecret = (token) =>
+  request('/manage', { method: 'DELETE', ...withToken(token) });

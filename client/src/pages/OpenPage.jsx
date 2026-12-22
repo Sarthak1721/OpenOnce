@@ -40,22 +40,26 @@ async function findStatus(id) {
   }
 }
 
-// The key makes React start again when someone pastes a corrected link in the same tab.
 export default function OpenPage() {
   const { id } = useParams();
   const secretKey = useLocation().hash.slice(1);
+
+  // The key prop makes React start again when someone pastes a corrected link in the same tab.
   return <SecretLink key={`${id}#${secretKey}`} id={id} secretKey={secretKey} />;
 }
 
 function SecretLink({ id, secretKey }) {
   const complete = KEY_PATTERN.test(secretKey);
-  const [status, setStatus] = useState(complete ? 'checking' : 'incomplete');
+  const [status, setStatus] = useState('checking');
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
-    if (complete) findStatus(id).then(setStatus, (failure) => setError(failure.message));
+    findStatus(id).then(
+      (found) => setStatus(found === 'waiting' && !complete ? 'incomplete' : found),
+      (failure) => setError(failure.message),
+    );
   }, [id, complete]);
 
   async function reveal() {

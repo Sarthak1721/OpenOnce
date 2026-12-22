@@ -36,7 +36,7 @@ export default function CreatePage() {
       const { id, manageToken, expiresAt } = await createSecret({ ciphertext, iv, expiresIn });
       setCreated({
         shareUrl: `${window.location.origin}/s/${id}#${key}`,
-        manageUrl: `${window.location.origin}/m/${manageToken}`,
+        manageUrl: `${window.location.origin}/m#${manageToken}`,
         expiresAt,
       });
       setText('');

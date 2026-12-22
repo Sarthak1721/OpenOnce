@@ -3,7 +3,7 @@ import * as manageController from '../controllers/manageController.js';
 
 const router = Router();
 
-router.get('/:token', manageController.getStatus);
-router.delete('/:token', manageController.cancel);
+router.get('/', manageController.getStatus);
+router.delete('/', manageController.cancel);
 
 export default router;

@@ -8,6 +8,12 @@ import { HttpError } from './utils/HttpError.js';
 const app = express();
 app.use(express.json({ limit: '20kb' }));
 
+// Browsers and proxies must never keep a copy of an API reply.
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 app.get('/api/health', (req, res) => {
   const connected = mongoose.connection.readyState === 1;
   res.status(connected ? 200 : 503).json({
