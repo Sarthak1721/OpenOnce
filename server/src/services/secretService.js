@@ -31,3 +31,27 @@ export async function createSecret({ ciphertext, iv, expiresIn }) {
 
   return { id: secret._id, manageToken, expiresAt: secret.expiresAt };
 }
+
+export async function getSecretStatus(id) {
+  const secret = await Secret.findOne({ _id: id, expiresAt: { $gt: new Date() } });
+  if (!secret) throw new HttpError(404, 'This link has expired or does not exist');
+
+  return { status: secret.status, expiresAt: secret.expiresAt };
+}
+
+const GONE = {
+  opened: 'This secret was already opened',
+  cancelled: 'The sender cancelled this secret',
+};
+
+export async function openSecret(id) {
+  const now = new Date();
+  const secret = await Secret.findOneAndUpdate(
+    { _id: id, status: 'waiting', expiresAt: { $gt: now } },
+    { $set: { status: 'opened', openedAt: now }, $unset: { ciphertext: 1, iv: 1 } },
+  );
+  if (secret) return { ciphertext: secret.ciphertext, iv: secret.iv };
+
+  const { status } = await getSecretStatus(id);
+  throw new HttpError(410, GONE[status]);
+}
