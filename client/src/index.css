@@ -273,6 +273,15 @@ fieldset {
   color: var(--ink-soft);
 }
 
+.size-hint {
+  margin: 0.5rem 0 0;
+}
+
+.size-hint.over {
+  color: var(--alert);
+  font-weight: 600;
+}
+
 .copy-row {
   display: flex;
   gap: 0.5rem;

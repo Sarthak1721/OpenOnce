@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createSecret } from '../api/client.js';
 import CopyField from '../components/CopyField.jsx';
 import Heading from '../components/Heading.jsx';
+import SizeHint from '../components/SizeHint.jsx';
 import { encrypt } from '../lib/crypto.js';
 import { formatDate } from '../lib/formatDate.js';
 
@@ -72,8 +73,9 @@ export default function CreatePage() {
           autoComplete="off"
           spellCheck="false"
           aria-invalid={Boolean(error)}
-          aria-describedby="form-error"
+          aria-describedby="form-error size-hint"
         />
+        <SizeHint used={sizeOf(text)} limit={MAX_BYTES} />
 
         <fieldset>
           <legend>Link expires after</legend>
