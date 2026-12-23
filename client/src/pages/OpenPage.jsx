@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { getSecretStatus, openSecret } from '../api/client.js';
+import Envelope from '../components/Envelope.jsx';
 import Heading from '../components/Heading.jsx';
+import Page from '../components/Page.jsx';
 import { decrypt } from '../lib/crypto.js';
 
 const KEY_PATTERN = /^[\w-]{43}$/;
@@ -89,23 +91,21 @@ function SecretLink({ id, secretKey }) {
 
   if (status === 'waiting') {
     return (
-      <section className="envelope">
+      <Page picture={<Envelope state="sealed" />}>
         <title>A secret for you | OpenOnce</title>
-        <div className="envelope-label">
-          <Heading>Someone sent you a secret</Heading>
-          <p>You can open it only once. Be ready to save it before you continue.</p>
-          <p className="error" role="alert">{error}</p>
-          <button type="button" className="button" onClick={reveal} aria-disabled={opening}>
-            {opening ? 'Opening…' : 'Reveal secret'}
-          </button>
-        </div>
-      </section>
+        <Heading>Someone sent you a secret</Heading>
+        <p>You can open it only once. Be ready to save it before you continue.</p>
+        <p className="error" role="alert">{error}</p>
+        <button type="button" className="button" onClick={reveal} aria-disabled={opening}>
+          {opening ? 'Opening…' : 'Reveal secret'}
+        </button>
+      </Page>
     );
   }
 
   if (status === 'checking') {
     return (
-      <section className="sheet">
+      <Page>
         <title>Checking link | OpenOnce</title>
         <p role="status">{error ? '' : 'Checking the link…'}</p>
         <p className="error" role="alert">{error}</p>
@@ -114,18 +114,18 @@ function SecretLink({ id, secretKey }) {
             Try again
           </button>
         )}
-      </section>
+      </Page>
     );
   }
 
   const { title, advice } = UNAVAILABLE[status];
   return (
-    <section className="sheet">
+    <Page picture={<Envelope state={status === 'incomplete' ? 'sealed' : 'empty'} />}>
       <title>{`${title} | OpenOnce`}</title>
       <Heading>{title}</Heading>
       <p>{advice}</p>
       <Link to="/" className="button quiet">Send a secret</Link>
-    </section>
+    </Page>
   );
 }
 
@@ -141,14 +141,19 @@ function RevealedSecret({ text }) {
     }
   }
 
-  return (
-    <section className="sheet">
-      <title>Your secret | OpenOnce</title>
-      <Heading>Here is your secret</Heading>
-      <p>It is now erased from the server. Save it before you close this page.</p>
+  const letter = (
+    <Envelope state="open" moving>
       <pre className="secret" tabIndex="0" aria-label="Secret text">{text}</pre>
       <button type="button" className="button" onClick={copy}>Copy secret</button>
       <p className="copy-message" role="status">{message}</p>
-    </section>
+    </Envelope>
+  );
+
+  return (
+    <Page picture={letter}>
+      <title>Your secret | OpenOnce</title>
+      <Heading>Here is your secret</Heading>
+      <p>It is now erased from the server. Save it before you close this page.</p>
+    </Page>
   );
 }

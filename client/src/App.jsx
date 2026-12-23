@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router';
+import { SOURCE_CODE } from './lib/links.js';
 import CreatePage from './pages/CreatePage.jsx';
 import ManagePage from './pages/ManagePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -9,6 +10,7 @@ export default function App() {
     <>
       <header className="site-header">
         <Link to="/" className="wordmark">OpenOnce</Link>
+        <a href={SOURCE_CODE}>Source code</a>
       </header>
       <main>
         <Routes>
@@ -18,6 +20,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
+      <footer className="site-footer">Built by Sarthak Kankarej</footer>
     </>
   );
 }

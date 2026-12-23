@@ -1,14 +1,20 @@
-/* The blue pattern is the "security tint" printed inside envelopes to hide a letter. */
 :root {
   --desk: #d3dfe4;
   --sheet: #ffffff;
+  --paper: #f3f7f8;
+  --paper-shade: #e2eaee;
+  --flap-back: #fafcfc;
   --ink: #14233a;
   --ink-soft: #46566d;
   --blue: #2b4f8f;
   --blue-dark: #1d3a6e;
   --line: #8495ab;
   --alert: #a8231b;
+  /* The "security tint" printed inside envelopes to hide a letter */
   --tint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Crect width='14' height='14' fill='%232b4f8f'/%3E%3Cpath d='M0 7l7-7 7 7-7 7zM7 3.5L3.5 7 7 10.5 10.5 7z' fill='%2389a5d1' fill-rule='evenodd'/%3E%3C/svg%3E");
+  --lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11' fill='none' stroke='%232b4f8f' stroke-width='2.5'/%3E%3Crect x='4' y='10.5' width='16' height='11' rx='1.5' fill='%232b4f8f'/%3E%3C/svg%3E");
+  --wide: 78rem;
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
   --sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
 }
@@ -39,34 +45,46 @@ textarea {
 }
 
 /* Page frame */
-.site-header,
-main {
-  width: min(100% - 2rem, 40rem);
-  margin-inline: auto;
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
 }
 
 .site-header {
-  padding-block: 1.75rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: min(100%, var(--wide));
+  margin-inline: auto;
+  padding: 1.5rem var(--gutter) 1.25rem;
 }
 
-.wordmark {
-  color: var(--ink);
+.site-header a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.site-header .wordmark {
   font-size: 1.25rem;
   font-weight: 750;
   letter-spacing: -0.02em;
   text-decoration: none;
 }
 
-main {
-  padding-bottom: 4rem;
+.site-footer {
+  margin-top: auto;
+  padding: 1.5rem var(--gutter);
+  color: var(--ink-soft);
+  text-align: center;
 }
 
 h1 {
   margin: 0 0 0.75rem;
-  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.375rem);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  font-size: clamp(2.125rem, 1rem + 3.2vw, 3.75rem);
+  font-weight: 760;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
@@ -74,26 +92,184 @@ h1:focus {
   outline: none;
 }
 
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
 p {
   margin: 0 0 1.25rem;
   max-width: 60ch;
 }
 
-/* A sheet of paper: forms and messages */
-.sheet {
-  padding: clamp(1.25rem, 5vw, 2.5rem);
-  background: var(--sheet);
+/* Every page: words on one side, a picture on the other */
+main {
+  flex: 1;
 }
 
-/* A sealed envelope: shown once the secret is locked */
+.page {
+  --size: min(100vw - 2 * var(--gutter), 35rem);
+  display: grid;
+  gap: 1.5rem 4rem;
+  width: min(100%, var(--wide));
+  margin-inline: auto;
+  padding: 1rem var(--gutter) 5rem;
+}
+
+.words {
+  min-width: 0;
+}
+
+.words > p:not([class]) {
+  max-width: 44ch;
+  font-size: 1.1875rem;
+}
+
+/* The envelope. Its parts are shares of --size, so one number changes the whole drawing. */
 .envelope {
-  padding: clamp(1rem, 5vw, 2.25rem);
+  --flap: calc(var(--size) * 0.34);
+  --low-fold: calc(var(--size) * 0.3);
+  --front: calc(var(--low-fold) + var(--size) * 0.2);
+  position: relative;
+  width: var(--size);
+  height: calc(var(--size) * 0.64);
+  margin-top: var(--flap);
+  border-inline: 1px solid var(--paper-shade);
   background: var(--tint);
+  /* Hides the letter below the envelope while it slides out. */
+  clip-path: inset(-100vh 0 0);
 }
 
-.envelope-label {
-  padding: clamp(1.25rem, 5vw, 2rem);
+/* The flap. It points up when the envelope is open. */
+.envelope::before {
+  content: '';
+  position: absolute;
+  inset: auto -1px 100%;
+  height: var(--flap);
+  background: var(--tint) 0 100%;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform-origin: bottom;
+}
+
+/* The front, which covers the bottom of the letter. Two gradients draw its lower fold. */
+.envelope::after {
+  content: '';
+  position: absolute;
+  inset: auto -1px -1px;
+  height: var(--front);
+  background:
+    linear-gradient(to bottom right, var(--paper-shade) 50%, var(--paper) 50.3%) left bottom,
+    linear-gradient(to bottom left, var(--paper-shade) 50%, var(--paper) 50.3%) right bottom,
+    var(--paper-shade);
+  background-repeat: no-repeat;
+  background-size: 50.1% var(--low-fold);
+  clip-path: polygon(0 0, 50% calc(100% - var(--low-fold)), 100% 0, 100% 100%, 0 100%);
+}
+
+/* Sealed: the flap folds down over the front, so we see its outside. */
+.envelope.sealed {
+  --low-fold: calc(var(--size) * 0.38);
+  margin-top: 0;
+  background: var(--paper-shade);
+}
+
+.envelope.sealed::before {
+  z-index: 1;
+  background: var(--flap-back);
+  transform: scaleY(-1);
+}
+
+.envelope.sealed::after {
+  height: 100%;
+  clip-path: none;
+}
+
+.seal {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--flap) * 0.92);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--size) * 0.11);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font-size: calc(var(--size) * 0.06);
+  font-weight: 750;
+  line-height: 1;
+  translate: -50% -50%;
+}
+
+/* Open: the envelope grows with its letter, and the front has room for the window. */
+.envelope.open {
+  --low-fold: 7.75rem;
+  --front: calc(var(--low-fold) + var(--size) * 0.12);
+  display: flow-root;
+  height: auto;
+  padding-inline: calc(var(--size) * 0.055);
+}
+
+.letter {
+  position: relative;
+  margin-top: calc(var(--size) * -0.16);
+  padding: clamp(1.25rem, 4vw, 2rem) clamp(1.25rem, 4vw, 2.25rem);
+  padding-bottom: calc(var(--front) + 0.5rem);
   background: var(--sheet);
+}
+
+/* A window in the front, like the one that shows the address on a business letter */
+.window {
+  position: absolute;
+  inset: auto clamp(0.75rem, 3vw, 1.25rem) clamp(0.75rem, 3vw, 1.25rem);
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  height: 5.5rem;
+  padding: 0 1rem 0 3.25rem;
+  border-radius: 0.375rem;
+  background: var(--lock) 1rem center / 1.375rem no-repeat, var(--sheet);
+  box-shadow: inset 0 1px 4px rgb(20 35 58 / 35%);
+}
+
+.window p {
+  margin: 0;
+  font-weight: 650;
+}
+
+.window code {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 0.9375rem/1.5 var(--mono);
+  word-break: break-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The small drawings in "How it works" */
+.envelope.small {
+  --size: 7.5rem;
+  --low-fold: calc(var(--size) * 0.3);
+  height: calc(var(--size) * 0.64);
+  margin: var(--flap) 0 1rem;
+}
+
+.small .seal {
+  width: calc(var(--size) * 0.2);
+  font-size: calc(var(--size) * 0.12);
+}
+
+.small .letter {
+  height: 100%;
+  padding: 0;
+  background:
+    linear-gradient(var(--line) 0 0) 0.75rem 0.75rem / 60% 2px,
+    linear-gradient(var(--line) 0 0) 0.75rem 1.25rem / 45% 2px,
+    var(--sheet);
+  background-repeat: no-repeat;
 }
 
 /* Forms */
@@ -302,5 +478,142 @@ fieldset {
 @media (max-width: 30rem) {
   .copy-row {
     flex-direction: column;
+  }
+
+  .choices {
+    column-gap: 0.75rem;
+  }
+
+  .choice {
+    gap: 0.375rem;
+  }
+}
+
+/* Below the envelope on the home page */
+.about {
+  padding-block: 1rem 3rem;
+}
+
+.about > section {
+  width: min(100%, var(--wide));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.steps {
+  display: grid;
+  gap: 1.5rem 3rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps li {
+  counter-increment: step;
+}
+
+.steps h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1875rem;
+}
+
+.steps h3::before {
+  content: counter(step) '. ';
+}
+
+.steps p {
+  margin: 0;
+}
+
+.fit {
+  display: grid;
+  gap: 2rem 3rem;
+  margin-top: 3.5rem;
+}
+
+.fit h2 {
+  font-size: 1.1875rem;
+}
+
+.fit ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.fit a {
+  color: var(--blue);
+  text-underline-offset: 0.2em;
+}
+
+/* Motion only follows a click: the sender creates a link, or the receiver reveals the secret. */
+@media (prefers-reduced-motion: no-preference) {
+  .moving.sealed::before {
+    animation: close-flap 0.6s ease-in-out;
+  }
+
+  .moving .seal {
+    animation: press-seal 0.25s 0.55s ease-out backwards;
+  }
+
+  .moving.open::before {
+    animation: close-flap 0.5s ease-in-out reverse;
+  }
+
+  .moving.open .letter {
+    animation: rise 0.6s 0.35s ease-out backwards;
+  }
+}
+
+@keyframes close-flap {
+  from {
+    background: var(--tint) 0 100%;
+    transform: scaleY(1);
+  }
+
+  /* The flap is edge-on here, so this is the moment to show its other side. */
+  49.9% {
+    background: var(--tint) 0 100%;
+  }
+
+  50% {
+    background: var(--flap-back);
+    transform: scaleY(0);
+  }
+
+  to {
+    background: var(--flap-back);
+    transform: scaleY(-1);
+  }
+}
+
+@keyframes press-seal {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(70%);
+  }
+}
+
+@media (min-width: 60rem) {
+  main {
+    display: grid;
+    align-content: center;
+  }
+
+  .page {
+    --size: min(50vw - var(--gutter), 35rem);
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .steps,
+  .fit {
+    grid-template-columns: repeat(3, 1fr);
   }
 }

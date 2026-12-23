@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { cancelSecret, getManagedSecret } from '../api/client.js';
+import Envelope from '../components/Envelope.jsx';
 import Heading from '../components/Heading.jsx';
+import Page from '../components/Page.jsx';
 import { formatDate } from '../lib/formatDate.js';
 
 const TITLES = {
@@ -60,68 +62,66 @@ function ManagedSecret({ token }) {
 
   if (missing) {
     return (
-      <section className="sheet">
+      <Page picture={<Envelope state="empty" />}>
         <title>Link expired | OpenOnce</title>
         <Heading>This link has expired or does not exist</Heading>
         <p>Expired secrets are deleted, so there is nothing left to manage.</p>
         <Link to="/" className="button">Send a secret</Link>
-      </section>
+      </Page>
     );
   }
 
   if (!secret) {
     return (
-      <section className="sheet">
+      <Page>
         <title>Checking secret | OpenOnce</title>
         <p role="status">{error ? '' : 'Checking the secret…'}</p>
         <p className="error" role="alert">{error}</p>
         {error && <button type="button" className="button" onClick={checkAgain}>Try again</button>}
-      </section>
+      </Page>
     );
   }
 
   const waiting = secret.status === 'waiting';
   return (
-    <section className={waiting ? 'envelope' : 'sheet'}>
+    <Page picture={<Envelope state={waiting ? 'sealed' : 'empty'} />}>
       <title>{`${TITLES[secret.status]} | OpenOnce`}</title>
-      <div className={waiting ? 'envelope-label' : undefined}>
-        <Heading key={secret.status}>{TITLES[secret.status]}</Heading>
-        <dl className="facts">
-          <div><dt>Created</dt><dd>{formatDate(secret.createdAt)}</dd></div>
-          {secret.openedAt && <div><dt>Opened</dt><dd>{formatDate(secret.openedAt)}</dd></div>}
-          {waiting && <div><dt>Expires</dt><dd>{formatDate(secret.expiresAt)}</dd></div>}
-        </dl>
-        {waiting && (
-          <p className="hint" role="status">
-            Last checked at {new Date(secret.checkedAt).toLocaleTimeString()}
-          </p>
-        )}
-        {!waiting && <p>The text is erased from the server.</p>}
-        <p className="error" role="alert">{error}</p>
+      <Heading key={secret.status}>{TITLES[secret.status]}</Heading>
+      <dl className="facts">
+        <div><dt>Created</dt><dd>{formatDate(secret.createdAt)}</dd></div>
+        {secret.openedAt && <div><dt>Opened</dt><dd>{formatDate(secret.openedAt)}</dd></div>}
+        {waiting && <div><dt>Expires</dt><dd>{formatDate(secret.expiresAt)}</dd></div>}
+      </dl>
+      {waiting && (
+        <p className="hint" role="status">
+          Last checked at {new Date(secret.checkedAt).toLocaleTimeString()}
+        </p>
+      )}
+      {!waiting && <p>The text is erased from the server.</p>}
+      <p className="error" role="alert">{error}</p>
 
-        {waiting && !confirming && (
+      {waiting && !confirming && (
+        <div className="actions">
+          <button type="button" className="button quiet" onClick={checkAgain}>Check again</button>
+          <button type="button" className="text-button" onClick={() => setConfirming(true)}>
+            Cancel this secret
+          </button>
+        </div>
+      )}
+      {waiting && confirming && (
+        <div role="group" aria-labelledby="confirm-text">
+          <p id="confirm-text">The text will be erased and the link will stop working.</p>
           <div className="actions">
-            <button type="button" className="button quiet" onClick={checkAgain}>Check again</button>
-            <button type="button" className="text-button" onClick={() => setConfirming(true)}>
-              Cancel this secret
+            <button type="button" className="button danger" onClick={cancel} autoFocus>
+              Yes, cancel it
+            </button>
+            <button type="button" className="button quiet" onClick={() => setConfirming(false)}>
+              Keep it
             </button>
           </div>
-        )}
-        {waiting && confirming && (
-          <div role="group" aria-labelledby="confirm-text">
-            <p id="confirm-text">The text will be erased and the link will stop working.</p>
-            <div className="actions">
-              <button type="button" className="button danger" onClick={cancel} autoFocus>
-                Yes, cancel it
-              </button>
-              <button type="button" className="button quiet" onClick={() => setConfirming(false)}>
-                Keep it
-              </button>
-            </div>
-          </div>
-        )}
-        {!waiting && <Link to="/" className="button quiet">Send another secret</Link>}
-      </div>
-    </section>
+        </div>
+      )}
+      {!waiting && <Link to="/" className="button quiet">Send another secret</Link>}
+    </Page>
   );
 }
