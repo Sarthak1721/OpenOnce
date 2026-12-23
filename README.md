@@ -56,7 +56,7 @@ sequenceDiagram
     S->>A: POST /api/secrets (locked text only)
     A->>D: Save with status "waiting"
     A-->>S: id and private token
-    S->>R: Link by chat or email: /s/id#key
+    S->>R: Link by chat or email: /s/id#35;key
     R->>A: POST /api/secrets/id/open
     A->>D: Mark as opened and erase the text, in one step
     D-->>A: The locked text, one last time
